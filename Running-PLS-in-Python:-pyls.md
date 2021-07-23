@@ -114,7 +114,20 @@ Note that although the ordering of your X and Y variables does not matter in the
 Neither the column or the row names in either matrix need to be labeled.
 
 ## Handling NaN and Inf values.
-Every value in the matrix should be numerical: INF and NaN values cannot be handled. Here is an example of how you can drop columns with two many NaN values (up to you to determine a “threshold” above which you discard a whole column), in dataframe Y:
+Every value in the matrix should be numerical: INF and NaN values cannot be handled. \
+The recommended way to handle NaN values is via imputation by using singular value decomposition (SVD), described [here](https://github.com/CoBrALab/documentation/wiki/How-to-impute-missing-data-a-data-matrix-using-SVD). One issue that arises here is that the SVDmiss function is written in R. If you are looking for a challenge, you can take a look at the source code [here](https://rdrr.io/cran/SpatioTemporal/src/R/temporal_SVD_incomplete_data.R) and translate it to Python. If you are short on time, you can do something less elegant but just as effective, on the CIC computers:
+```
+Y_zscore = (Y-Y.mean())/Y.std() # z-score your dataframe
+Y_zscore.to_csv("Y_zScored_with_nas.csv") # save to .csv
+# load the right packages by interacting directly with your shell:
+! module load  minc-toolkit/1.9.17 
+! module load anaconda/5.1.0-python3
+! module load minc-stuffs/0.1.24^minc-toolkit-1.9.17
+! module load R
+! Rscript SVD_imputation.r # what code to include in SVD_imputation.r can be found in the link above
+```
+
+An alternative would be to drop your columns with two many NaN values (up to you to determine a “threshold” above which you discard a whole column), in dataframe Y:
 ```
 remove_cols=[]
 for i in range(len(Y.columns)):
@@ -122,7 +135,7 @@ for i in range(len(Y.columns)):
           remove_cols.append(Y.columns[i])
      Y = Y.drop(columns=remove_cols)
 ```
-Here is an example of how you can replace your NaN values with the median value of the column they are in:
+The laziest method would just be to replace your NaN values with the median value of the column they are:
 ```
 for col in Y.columns:
      Y[col].fillna(Y[col].median(), inplace = True)
@@ -131,6 +144,7 @@ Here is an example of how you can replace all of your positive and negative inf 
 ```
 Y = Y.replace([np.inf, -np.inf], np.nan)
 ```
+Read [this](http://dirtydata.science/python/gen_notes/01_missing_values.html#the-fully-observed-data-a-toy-regression-problem) to learn more on how to handle missing values.
 
 ## Data types.
 Be careful with strings representing numbers, they must be converted either into an int or a float. Here are a couple examples of how to do that in the Y data frame:
